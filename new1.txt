@@ -1,0 +1,63 @@
+#include <OneWire.h>
+#include <DallasTemperature.h>
+
+#define ONE_WIRE_BUS 5        // DS18B20 DATA pin
+#define TEMP_HIGH 38.0        // High temperature threshold (fever)
+#define TEMP_LOW 35.0         // Low temperature threshold
+
+OneWire oneWire(ONE_WIRE_BUS);
+DallasTemperature sensors(&oneWire);
+
+// Simple trend storage
+float lastTemp = 0.0;
+bool firstRead = true;
+
+void setup() {
+  Serial.begin(9600);
+  sensors.begin();
+  Serial.println("Health Band Temperature Monitor Started");
+}
+
+void loop() {
+  sensors.requestTemperatures();
+  float currentTemp = sensors.getTempCByIndex(0);
+
+  if (currentTemp == DEVICE_DISCONNECTED_C) {
+    Serial.println("Sensor error");
+    delay(2000);
+    return;
+  }
+
+  Serial.print("Temperature: ");
+  Serial.print(currentTemp);
+  Serial.println(" C");
+
+  // Threshold checking
+  if (currentTemp >= TEMP_HIGH) {
+    Serial.println("Status: HIGH temperature");
+  } else if (currentTemp <= TEMP_LOW) {
+    Serial.println("Status: LOW temperature");
+  } else {
+    Serial.println("Status: NORMAL");
+  }
+
+  // Trend analysis
+  if (!firstRead) {
+    if (currentTemp > lastTemp) {
+      Serial.println("Trend: Rising");
+    } else if (currentTemp < lastTemp) {
+      Serial.println("Trend: Falling");
+    } else {
+      Serial.println("Trend: Stable");
+    }
+  } else {
+    firstRead = false;
+  }
+
+  lastTemp = currentTemp;
+
+  Serial.println("----------------------");
+
+  // 2 second delay for efficient monitoring
+  delay(2000);
+}
